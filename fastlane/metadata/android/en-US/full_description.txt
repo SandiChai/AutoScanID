@@ -1,0 +1,23 @@
+AutoScan ID reads your car's engine condition straight from an Android phone using an OBD2 ELM327 adapter (Bluetooth or Wi-Fi).
+
+KEY FEATURES
+• 📈 Real-Time Monitoring – 14 key parameters live: engine RPM, vehicle speed, coolant and intake air temperature, throttle position, engine load, MAP, MAF, fuel system status, short/long term fuel trim, O2 sensor voltage and battery voltage, plus torque, fuel level and more when supported. Each value is coloured against the manufacturer's normal range (Toyota, Honda, Mitsubishi).
+• ⚡ Optimize Vehicle (AI Optimizer) – scans the engine system, compares it with manufacturer specifications and gives step-by-step optimization advice from an offline AI.
+• Full Scan & PDF report – trouble codes, Freeze Frame, readiness monitors and sensor data in one PDF; send it via WhatsApp.
+• Read & clear trouble codes (Check Engine) with a guided, safe Clear Fault procedure.
+• Engine Learning – manufacturer idle-learning procedures with live monitoring.
+• Actuator Test (passive component tests) – battery & starter, charging, throttle sensor, O2 sensor and thermostat.
+• ECU Info – reads the Calibration ID so a dealer can check for software updates.
+• Step-by-step guide in every menu. Languages: Indonesian, English, Japanese.
+
+SAFE FOR YOUR CAR
+AutoScan ID only sends standard OBD read requests. Commands that could change ECU programs or settings are blocked. Codes are only cleared after confirmation and with the engine off.
+
+YOU NEED
+• An OBD2 ELM327 adapter (Bluetooth or Wi-Fi, sold separately).
+• A car with a 16-pin OBD2 port.
+
+NOTES
+• Covers the engine/powertrain ECU via standard OBD. ABS, airbag and body systems are not included.
+• Detailed diagnostic explanations and the PDF report are currently in Indonesian.
+• Never operate the phone while driving.

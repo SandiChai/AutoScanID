@@ -1,0 +1,3 @@
+• New: Real-Time Monitoring of 14 parameters with manufacturer normal values and colour alerts
+• Language choice: Indonesian, English, Japanese (change in Settings)
+• Step-by-step guide in every menu

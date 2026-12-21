@@ -1,0 +1,33 @@
+AutoScan ID membantu Anda membaca kondisi mesin mobil langsung dari HP Android, menggunakan adaptor OBD2 ELM327 (Bluetooth atau Wi-Fi).
+
+FITUR UTAMA
+• 📈 Monitoring Real-Time – 14 parameter utama secara langsung: RPM, kecepatan, suhu coolant & udara masuk, posisi throttle, beban mesin, MAP, MAF, status sistem bahan bakar, fuel trim jangka pendek/panjang, tegangan sensor O2, dan tegangan aki (plus torsi & level bensin bila didukung), diberi warna sesuai nilai standar pabrikan.
+• ⚡ Optimalkan Kendaraan (AI Optimizer) – memindai seluruh sistem mesin, membandingkan dengan spesifikasi pabrikan Toyota, Honda, dan Mitsubishi, lalu memberi langkah optimasi dari AI offline. Item berubah hijau setelah diperbaiki dan diverifikasi.
+• Scan Lengkap & Laporan PDF – membaca kode kerusakan, kondisi saat kerusakan, monitor kesiapan, dan data sensor, lalu menyusun laporan PDF berisi temuan dan solusi perbaikan.
+• Kirim ke WhatsApp – bagikan laporan PDF ke bengkel atau keluarga dengan satu ketukan.
+• Baca & hapus kode kerusakan (Check Engine) dengan penjelasan Bahasa Indonesia dan panduan perbaikan.
+• Clear Fault ECU terpandu – kode dicadangkan dulu, syarat dicek, lalu hasil penghapusan diverifikasi.
+• Engine Learning – panduan idle learning sesuai prosedur Toyota, Honda, dan Mitsubishi dengan pemantauan langsung.
+• Actuator Test (Uji Komponen) – uji aki & starter, pengisian, sensor throttle, sensor oksigen, dan thermostat.
+• ECU Info – membaca Calibration ID untuk mengecek update software ECU di bengkel resmi.
+• Data sensor langsung – putaran mesin, kecepatan, suhu air radiator, koreksi bensin, sensor oksigen, dan lainnya.
+• Analisa Cepat – menilai suhu mesin, pengisian aki, campuran bensin, dan putaran stasioner.
+• Perekam Perjalanan – merekam data saat berkendara dan mencatat kondisi ketika lampu Check Engine menyala (file CSV).
+• Deteksi kendaraan dari VIN (bila disediakan ECU): merk, negara pembuat, dan perkiraan tahun.
+• Panduan langkah di setiap menu. Bahasa: Indonesia, English, 日本語.
+
+MERK YANG DIDUKUNG
+Mobil yang mengikuti standar OBD2/EOBD, termasuk Toyota, Mitsubishi, Honda, Daihatsu, Suzuki, Nissan, Mazda, Hyundai, Kia, Wuling, dan lainnya. Tersedia profil khusus untuk Toyota impor Jepang (JDM).
+
+AMAN UNTUK MOBIL
+AutoScan ID hanya mengirim perintah baca standar OBD. Perintah yang dapat mengubah program atau setelan ECU diblokir. Penghapusan kode hanya dilakukan setelah konfirmasi dan saat mesin mati.
+
+YANG PERLU ANDA SIAPKAN
+• Adaptor OBD2 ELM327 Bluetooth atau Wi-Fi (dijual terpisah). Disarankan adaptor berkualitas baik.
+• Mobil dengan soket OBD2 16-pin.
+
+CATATAN
+• Pembacaan mencakup ECU mesin/transmisi melalui OBD standar. Sistem ABS, airbag, bodi, dan pengaturan khusus pabrikan tidak termasuk.
+• Sebagian mobil lama atau impor (mis. Mitsubishi dengan protokol MUT sekitar 1995–2003) mungkin tidak dapat dibaca oleh adaptor ELM327.
+• Laporan dan panduan perbaikan bersifat diagnosa awal; konfirmasikan dengan mekanik sebelum mengganti komponen.
+• Jangan mengoperasikan HP sambil menyetir.

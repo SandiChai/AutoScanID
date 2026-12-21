@@ -1,0 +1,3 @@
+• Baru: Monitoring Real-Time 14 parameter (RPM, suhu, throttle, beban, MAP, MAF, fuel trim, sensor O2, aki, dll.) dengan nilai standar pabrikan dan peringatan warna
+• Pilihan bahasa: Indonesia, English, 日本語 (bisa diganti di Pengaturan)
+• Panduan langkah di setiap menu
