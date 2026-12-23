@@ -29,7 +29,7 @@ class FakeJdmElm : Transport {
     val received = mutableListOf<String>()
 
     override val input: InputStream = object : InputStream() {
-        override fun read(): Int = rx.poll() ?: -1
+        override fun read(): Int { while (true) { rx.poll()?.let { return it }; Thread.sleep(1) } } // blokir seperti socket asli
         override fun available(): Int = rx.size
     }
 

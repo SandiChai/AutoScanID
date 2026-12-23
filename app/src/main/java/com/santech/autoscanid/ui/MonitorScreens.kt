@@ -190,6 +190,18 @@ fun SettingsScreen(vm: ScannerViewModel) {
                 )
             }
         }
+        HomeCard(tr("Koneksi adaptor")) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr("Mode adaptor lambat (waktu tunggu 3×)"))
+                    Text(
+                        tr("Menunggu balasan adaptor & ECU 3× lebih lama, dan meminta adaptor menunggu ECU maksimal (ATAT0, ATSTFF). Koneksi bisa memakan waktu beberapa menit."),
+                        style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                    )
+                }
+                Switch(checked = vm.slowAdapter, onCheckedChange = { vm.changeSlowAdapter(it) })
+            }
+        }
         HomeCard(tr("Panduan")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tr("Tampilkan panduan langkah otomatis"), modifier = Modifier.weight(1f))

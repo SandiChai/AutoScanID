@@ -53,27 +53,96 @@ class ObdService(private val elm: ElmClient) {
     var make: Make = Make.OTHER
 
     /** Reset adapter, kirim perintah profil, lalu tes dengan "0100". */
+    /**
+     * Cek apakah adaptor benar-benar ELM327 yang membalas perintah (sebelum mencoba profil ECU).
+     * Clone murah kadang butuh "dibangunkan" dengan CR kosong dan perlu waktu setelah ATZ.
+     * @return versi adaptor, atau null bila adaptor sama sekali tidak membalas.
+     */
+    suspend fun probeAdapter(): String? {
+        repeat(3) { attempt ->
+            for (cmd in listOf("ATZ", "ATI")) {
+                try {
+                    val lines = ObdParser.cleanLines(elm.send(cmd, t(if (cmd == "ATZ") 4_000 else 2_000)), cmd)
+                    val v = lines.lastOrNull { it.isNotBlank() } ?: ""
+                    if (v.isNotEmpty() || cmd == "ATI") return v.ifEmpty { "ELM327" }
+                } catch (e: ElmTimeoutException) {
+                    // coba cara berikutnya
+                }
+            }
+            delay(500L * (attempt + 1))
+        }
+        return null
+    }
+
+    /**
+     * true bila adaptor mengabaikan AT IB 96 (tetap 10400 baud). Toyota JDM berkomunikasi K-line 9600 baud,
+     * jadi adaptor seperti ini tidak akan pernah bisa terhubung ke ECU mobil tersebut.
+     */
+    var isoBaud9600Ignored: Boolean = false
+        private set
+
+    /**
+     * Mode adaptor/ECU lambat: semua waktu tunggu saat menyambung dikali [SLOW_FACTOR], dan adaptor
+     * diminta menunggu balasan ECU selama mungkin (ATAT0 + ATSTFF ≈ 1 detik per balasan, bawaan ±200 ms).
+     */
+    var slowMode: Boolean = false
+
+    private fun t(ms: Long): Long = if (slowMode) ms * SLOW_FACTOR else ms
+
+    companion object {
+        const val SLOW_FACTOR = 3L
+    }
+
     suspend fun initialize(p: ElmProfile): InitResult {
         profile = p
         val version = try {
-            ObdParser.cleanLines(elm.send("ATZ", 5_000), "ATZ").lastOrNull() ?: ""
+            ObdParser.cleanLines(elm.send("ATZ", t(5_000)), "ATZ").lastOrNull() ?: ""
         } catch (e: IOException) {
             return InitResult(false, p, "Adaptor tidak menjawab ATZ: ${e.message}")
         }
         delay(300)
-        for (cmd in Profiles.BASE_INIT + p.commands) {
-            val lines = ObdParser.cleanLines(elm.send(cmd, 3_000), cmd)
+        val timing = if (slowMode) listOf("ATAT0", "ATSTFF") else emptyList()
+        for (cmd in Profiles.BASE_INIT + timing + p.commands) {
+            val lines = try {
+                ObdParser.cleanLines(elm.send(cmd, t(3_000)), cmd)
+            } catch (e: ElmTimeoutException) {
+                return InitResult(false, p, "Adaptor tidak membalas perintah $cmd", version)
+            }
+            if (cmd == "ATIB96" && lines.any { it.contains("10400") }) {
+                // ELM327 asli cukup membalas "OK" dan pindah ke 9600 baud. Beberapa clone membalas
+                // "KBusBaud=10400" = perintah diabaikan. Coba sekali lagi dengan format berspasi.
+                val retry = try { ObdParser.cleanLines(elm.send("AT IB 96", t(3_000)), "AT IB 96") } catch (e: ElmTimeoutException) { emptyList() }
+                isoBaud9600Ignored = retry.isEmpty() || retry.any { it.contains("10400") || it.trim() == "?" }
+            }
+            if (lines.any { it.trim() == "?" } && cmd in Profiles.OPTIONAL) {
+                continue // clone tidak mendukung perintah tambahan ini; lanjutkan dengan nilai bawaan
+            }
             if (lines.any { it.trim() == "?" }) {
                 // Adapter clone kadang tidak mendukung perintah tertentu
                 return InitResult(false, p, "Adaptor tidak mendukung perintah $cmd (kemungkinan ELM327 tiruan)", version)
             }
         }
         val testCmd = "0100"
-        val lines = ObdParser.cleanLines(elm.send(testCmd, p.firstRequestTimeoutMs), testCmd)
+        var lines = try {
+            ObdParser.cleanLines(elm.send(testCmd, t(p.firstRequestTimeoutMs)), testCmd)
+        } catch (e: ElmTimeoutException) {
+            return InitResult(false, p, "ECU tidak merespon (batas waktu habis)", version)
+        }
+        // Seperti aplikasi scan lain (mis. inCarDoc): ECU kadang melewatkan inisialisasi pertama
+        // setelah kunci kontak ON. Tutup protokol (ATPC) lalu coba sekali lagi.
+        if (ObdParser.errorOf(lines) != null || ObdParser.isNoData(lines)) {
+            try {
+                elm.send("ATPC", t(2_000))
+                delay(300)
+                lines = ObdParser.cleanLines(elm.send(testCmd, t(p.firstRequestTimeoutMs)), testCmd)
+            } catch (e: ElmTimeoutException) {
+                return InitResult(false, p, "ECU tidak merespon (batas waktu habis)", version)
+            }
+        }
         ObdParser.errorOf(lines)?.let { return InitResult(false, p, "ECU tidak merespon: $it", version) }
         if (ObdParser.isNoData(lines)) return InitResult(false, p, "ECU tidak merespon (tidak ada data)", version)
 
-        val dpn = ObdParser.cleanLines(elm.send("ATDPN", 2_000), "ATDPN").firstOrNull() ?: ""
+        val dpn = ObdParser.cleanLines(elm.send("ATDPN", t(2_000)), "ATDPN").firstOrNull() ?: ""
         protocolNumber = ObdParser.protocolNumber(dpn)
         isCan = ObdParser.isCanProtocol(protocolNumber)
 
@@ -107,7 +176,7 @@ class ObdService(private val elm: ElmClient) {
 
     /** Kirim perintah OBD heksadesimal dan kembalikan pesan-pesan respon. */
     suspend fun query(command: String, timeoutMs: Long = 6_000): List<IntArray> {
-        val lines = ObdParser.cleanLines(elm.send(command, timeoutMs), command)
+        val lines = ObdParser.cleanLines(elm.send(command, t(timeoutMs)), command)
         if (ObdParser.isNoData(lines)) throw NoDataException()
         ObdParser.errorOf(lines)?.let { throw ObdException(it) }
         return ObdParser.messages(lines, isCan)

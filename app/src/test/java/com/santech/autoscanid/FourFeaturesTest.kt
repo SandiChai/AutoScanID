@@ -42,7 +42,7 @@ class HookElm(val answers: MutableMap<String, String>, val hook: (String, HookEl
     private val line = StringBuilder()
     val received = mutableListOf<String>()
     override val input: InputStream = object : InputStream() {
-        override fun read(): Int = rx.poll() ?: -1
+        override fun read(): Int { while (true) { rx.poll()?.let { return it }; Thread.sleep(1) } } // blokir seperti socket asli
         override fun available(): Int = rx.size
     }
     override val output: OutputStream = object : OutputStream() {
@@ -331,3 +331,4 @@ class FourFeaturesTest {
         assertTrue(ComponentTests.ACTIVE_TEST_NOTE.contains("Techstream"))
     }
 }
+

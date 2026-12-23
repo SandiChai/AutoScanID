@@ -68,4 +68,19 @@ class Prefs(context: Context) {
     var seenGuides: Set<String>
         get() = sp.getStringSet("seenGuides", emptySet())?.toSet() ?: emptySet()
         set(v) = sp.edit().putStringSet("seenGuides", v).apply()
+
+    /** Waktu tunggu 3× untuk adaptor/ECU yang lambat (bawaan: aktif). */
+    var slowAdapter: Boolean
+        get() = sp.getBoolean("slowAdapter", true)
+        set(v) = sp.edit().putBoolean("slowAdapter", v).apply()
+
+    /** String init ELM327 kustom (dicoba paling awal). */
+    var customInit: String
+        get() = sp.getString("customInit", "") ?: ""
+        set(v) = sp.edit().putString("customInit", v).apply()
+
+    /** Coba juga setiap protokol ATSP1..9 satu per satu. */
+    var tryAllProtocols: Boolean
+        get() = sp.getBoolean("tryAllProtocols", false)
+        set(v) = sp.edit().putBoolean("tryAllProtocols", v).apply()
 }

@@ -279,6 +279,23 @@ object MenuGuides {
                 s("検証", "アプリがコードを再読み込みします。再表示されたら故障は継続中です。レディネスモニターは数回の走行で再び完了します。"),
             ),
         ),
+        "NO_SCAN" to G(
+            listOf(
+                s("Tanpa koneksi ECU", "Menu ini bisa dipakai walaupun adaptor tidak bisa terhubung ke ECU."),
+                s("Kamus kode", "Ketik kode P (mis. P0171) dari alat scan lain atau bengkel untuk melihat arti dan panduan perbaikan."),
+                s("Kode kedip Toyota", "Ikuti langkah jumper pin 13 (TC) – pin 4 (CG) dengan hati-hati, hitung kedipan lampu Check Engine, lalu ketik kodenya (mis. 25)."),
+            ),
+            listOf(
+                s("No ECU connection needed", "This menu works even when the adapter cannot connect to the ECU."),
+                s("Code dictionary", "Type a P-code (e.g. P0171) from another scan tool or a workshop to see its meaning and repair guide."),
+                s("Toyota blink codes", "Carefully follow the pin 13 (TC) – pin 4 (CG) jumper steps, count the Check Engine light blinks, then type the code (e.g. 25)."),
+            ),
+            listOf(
+                s("ECU接続不要", "アダプターがECUに接続できなくても、このメニューは使えます。"),
+                s("コード辞典", "他のスキャンツールや整備工場から得たPコード(例:P0171)を入力すると、意味と修理ガイドが表示されます。"),
+                s("トヨタの点滅コード", "13番ピン(TC)–4番ピン(CG)のジャンパー手順に注意して従い、チェックエンジン警告灯の点滅を数え、コード(例:25)を入力します。"),
+            ),
+        ),
         "SETTINGS" to G(
             listOf(
                 s("Pilih bahasa", "Pilih Bahasa Indonesia, English, atau 日本語. Tampilan langsung berganti."),

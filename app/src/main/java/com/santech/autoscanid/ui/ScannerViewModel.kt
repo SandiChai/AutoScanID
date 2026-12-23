@@ -80,7 +80,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-enum class Screen { HOME, OPTIMIZE, HEALTH, DTC, FREEZE, CHECK, LIVE, TRIP, TERMINAL, REPORT, LEARN, COMPONENT, ECU_INFO, CLEAR_FAULT, MONITOR, SETTINGS }
+enum class Screen { HOME, OPTIMIZE, HEALTH, DTC, FREEZE, CHECK, LIVE, TRIP, TERMINAL, REPORT, LEARN, COMPONENT, ECU_INFO, CLEAR_FAULT, MONITOR, SETTINGS, NO_SCAN }
 enum class LinkType { BLUETOOTH, WIFI }
 
 /** Status koneksi yang ditampilkan di dashboard. */
@@ -141,6 +141,20 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Strip panduan di atas layar menu: terbuka atau tertutup. */
     var guideExpanded by mutableStateOf(false)
+
+    /** Waktu tunggu koneksi 3× lebih lama untuk adaptor/ECU yang lambat. */
+    var slowAdapter by mutableStateOf(prefs.slowAdapter)
+        private set
+
+    var customInit by mutableStateOf(prefs.customInit)
+        private set
+    var tryAllProtocols by mutableStateOf(prefs.tryAllProtocols)
+        private set
+
+    fun changeCustomInit(t: String) { customInit = t; prefs.customInit = t }
+    fun changeTryAllProtocols(on: Boolean) { tryAllProtocols = on; prefs.tryAllProtocols = on }
+
+    fun changeSlowAdapter(on: Boolean) { slowAdapter = on; prefs.slowAdapter = on; obd?.slowMode = on }
 
     fun changeAutoGuide(on: Boolean) { autoGuide = on; prefs.autoGuide = on }
 
@@ -366,7 +380,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
                 status = tr("Pairing dibatalkan/gagal. Coba lagi (PIN umum: 1234 atau 0000).")
             }
         },
-        onDiscoveryFinished = { discovering = false },
+        onDiscoveryFinished = { discovering = false; loadPairedDevices() },
     ).also { pairing = it }
 
     fun startDiscovery() {
@@ -374,6 +388,15 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
         val err = try { pairingHelper().startDiscovery() } catch (e: SecurityException) { tr("Izin Bluetooth belum diberikan") }
         discovering = err == null
         status = err ?: tr("Mencari adaptor di sekitar... (pastikan adaptor tercolok & menyala)")
+        // Beberapa HP (mis. Xiaomi) tidak selalu mengirim "pencarian selesai": hentikan otomatis.
+        if (err == null) viewModelScope.launch {
+            delay(20_000)
+            if (discovering) {
+                stopDiscovery()
+                loadPairedDevices()
+                status = tr("Pencarian selesai. Adaptor yang sudah di-pair ada di daftar \"Sudah di-pair\".")
+            }
+        }
     }
 
     fun stopDiscovery() {
@@ -411,15 +434,30 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 addLog("Adaptor terhubung: ${transport.name}")
                 val elm = ElmClient(transport) { addLog(it) }
-                val service = ObdService(elm).also { it.make = vehicle.make }
+                val service = ObdService(elm).also { it.make = vehicle.make; it.slowMode = slowAdapter }
                 client = elm
                 obd = service
 
-                val order = Profiles.orderFor(vehicle.make, vehicle.market, forcedProfileId)
-                var info = EcuInfo(adapter = transport.name, message = tr("ECU belum merespon"))
-                for (p in order) {
-                    status = trf("Mencoba profil: %s", p.name)
+                // Beri waktu adaptor clone siap setelah socket terbuka, lalu pastikan adaptor membalas.
+                delay(600)
+                status = tr("Memeriksa adaptor ELM327...")
+                val version = service.probeAdapter()
+                if (version == null) {
+                    addLog("Adaptor tidak membalas ATZ/ATI sama sekali")
+                    throw IllegalStateException(tr("Adaptor terhubung lewat Bluetooth, tetapi tidak membalas perintah. Cabut lalu colok lagi adaptor, matikan-nyalakan Bluetooth HP, lalu coba lagi. Pastikan adaptor adalah ELM327 Bluetooth klasik (bukan versi BLE/iOS)."))
+                }
+                addLog("Adaptor membalas: $version")
+
+                val (custom, rejected) = Profiles.custom(customInit)
+                if (rejected.isNotEmpty()) addLog("Init kustom: perintah ditolak SafetyGuard: ${rejected.joinToString()}")
+                val order = listOfNotNull(custom) + Profiles.orderFor(vehicle.make, vehicle.market, forcedProfileId) +
+                    (if (tryAllProtocols) Profiles.PROTOCOL_SWEEP else emptyList())
+                var info = EcuInfo(adapter = transport.name, adapterVersion = version, message = tr("ECU belum merespon"))
+                val results = mutableListOf<String>()
+                for ((i, p) in order.withIndex()) {
+                    status = trf("Mencoba profil %s/%s: %s", i + 1, order.size, p.name)
                     val r = service.initialize(p)
+                    results += r.message
                     addLog((if (r.ok) "BERHASIL: " else "Gagal: ") + "${p.name} — ${r.message}")
                     info = EcuInfo(
                         ecuReady = r.ok,
@@ -433,6 +471,7 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
                     if (r.ok) break
                 }
                 ecuInfo = info
+                val kLineFailedAll = !info.ecuReady && results.isNotEmpty() && results.all { it.contains("BUS INIT") || it.contains("tidak merespon") }
                 if (info.ecuReady) {
                     connState = ConnState.CONNECTED
                     status = tr("Membaca identitas kendaraan...")
@@ -443,7 +482,9 @@ class ScannerViewModel(app: Application) : AndroidViewModel(app) {
                     status = tr("Terhubung ke ECU mesin")
                 } else {
                     connState = ConnState.ADAPTER_ONLY
-                    status = tr("Adaptor terhubung, tapi ECU tidak merespon. Pastikan kunci kontak ON, cek merk & pasar kendaraan, lalu DISCONNECT dan CONNECT lagi.")
+                    status = if (service.isoBaud9600Ignored) tr("Adaptor ini mengabaikan perintah ATIB96 (membalas \"KBusBaud=10400\"), jadi tidak bisa berkomunikasi 9600 baud yang dipakai ECU Toyota JDM. Ini batasan firmware adaptor tiruan, bukan pengaturan aplikasi. Gunakan adaptor yang benar-benar mendukung ATIB96, mis. OBDLink LX/MX+ atau ELM327 v1.5 chip PIC18F25K80 asli.")
+                        else if (kLineFailedAll) tr("Semua profil gagal (BUS INIT / tidak ada respon). Coba: 1) hidupkan mesin lalu CONNECT lagi; 2) bila tetap gagal, kemungkinan adaptor ELM327 murah ini hanya mendukung CAN dan tidak punya jalur K-line (pin 7) yang dipakai Toyota JDM sebelum ± 2009 — gunakan adaptor yang mendukung K-line/KWP (mis. ELM327 v1.5 chip PIC18F25K80, OBDLink, Vgate iCar Pro).")
+                        else tr("Adaptor terhubung, tapi ECU tidak merespon. Pastikan kunci kontak ON, cek merk & pasar kendaraan, lalu DISCONNECT dan CONNECT lagi.")
                 }
                 liveValues.clear()
             } catch (e: CancellationException) {

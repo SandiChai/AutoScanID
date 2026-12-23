@@ -162,6 +162,13 @@ object Dtc {
     /** Kode khusus Toyota/Lexus/Daihatsu yang umum (hanya dipakai untuk merk grup Toyota). */
     private val TOYOTA_SPECIFIC: Map<String, String> = mapOf(
         "P1135" to "(Toyota) Rangkaian pemanas sensor A/F B1S1",
+        "P1120" to "(Toyota) Rangkaian sensor posisi pedal gas",
+        "P1121" to "(Toyota) Sensor posisi pedal gas rentang/performa",
+        "P1300" to "(Toyota) Rangkaian igniter/koil no. 1",
+        "P1305" to "(Toyota) Rangkaian igniter/koil no. 2",
+        "P1310" to "(Toyota) Rangkaian igniter/koil no. 3",
+        "P1315" to "(Toyota) Rangkaian igniter/koil no. 4",
+        "P1335" to "(Toyota) Sinyal sensor posisi poros engkol hilang saat mesin hidup",
         "P1346" to "(Toyota) Sensor VVT/noken as rentang/performa (bank 1)",
         "P1349" to "(Toyota) Sistem VVT malfungsi (bank 1)",
     )

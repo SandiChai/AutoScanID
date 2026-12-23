@@ -26,6 +26,27 @@ data class ElmProfile(
 
 object Profiles {
 
+    /**
+     * Preset Torque Pro "Toyota (JDM, Celica, Corolla, Camry)": header 81 13 F1, KWP 5-baud (ATSP A4).
+     * Dilaporkan berhasil oleh pemilik Alphard 2006 (2AZ-FE, era & ECU yang sama dengan Harrier ACU30)
+     * dan Corolla JDM ZZE.
+     */
+    val TOYOTA_JDM_TORQUE = ElmProfile(
+        id = "toyota_jdm_torque",
+        name = "Toyota JDM (preset Torque: 8113F1, KWP 5-baud)",
+        description = "ATIB96 · ATIIA13 · ATSH8113F1 · ATSPA4 · ATSW00 — Alphard/Corolla/Harrier JDM 2000-an.",
+        commands = listOf("ATIB96", "ATIIA13", "ATSH8113F1", "ATSPA4", "ATSW00"),
+        firstRequestTimeoutMs = 20_000,
+    )
+
+    /** Varian preset Torque dengan inisialisasi cepat (fast init). */
+    val TOYOTA_JDM_TORQUE_FAST = ElmProfile(
+        id = "toyota_jdm_torque_fast",
+        name = "Toyota JDM (8113F1, KWP fast init)",
+        description = "ATIB96 · ATIIA13 · ATSH8113F1 · ATSPA5 · ATSW00.",
+        commands = listOf("ATIB96", "ATIIA13", "ATSH8113F1", "ATSPA5", "ATSW00"),
+    )
+
     val HARRIER_JDM = ElmProfile(
         id = "toyota_jdm_harrier",
         name = "Toyota JDM (KWP 9600, ECU 13) – Harrier/Nadia",
@@ -74,9 +95,14 @@ object Profiles {
         firstRequestTimeoutMs = 20_000,
     )
 
-    val all: List<ElmProfile> = listOf(AUTO, HARRIER_JDM, JDM_KWP_SLOW, JDM_COMMON, JDM_ISO9141, MITSUBISHI)
+    val all: List<ElmProfile> = listOf(
+        AUTO, TOYOTA_JDM_TORQUE, TOYOTA_JDM_TORQUE_FAST, HARRIER_JDM, JDM_KWP_SLOW, JDM_COMMON, JDM_ISO9141, MITSUBISHI,
+    )
 
-    private val TOYOTA_JDM = listOf(HARRIER_JDM, JDM_KWP_SLOW, JDM_COMMON, JDM_ISO9141)
+    private val TOYOTA_JDM = listOf(TOYOTA_JDM_TORQUE, HARRIER_JDM, TOYOTA_JDM_TORQUE_FAST, JDM_KWP_SLOW, JDM_COMMON, JDM_ISO9141)
+
+    /** Perintah tambahan yang boleh ditolak ("?") oleh ELM327 tiruan tanpa membatalkan profil. */
+    val OPTIONAL = setOf("ATIB96", "ATIB10", "ATIB48", "ATSW00", "ATAT1", "ATAT0", "ATSTFF", "ATAL", "ATST32")
 
     /**
      * Urutan profil yang dicoba berdasarkan merk & pasar.
@@ -100,6 +126,32 @@ object Profiles {
     fun tryOrder(firstId: String): List<ElmProfile> {
         val first = byId(firstId)
         return listOf(first) + all.filter { it.id != first.id }
+    }
+
+    /** Satu profil per protokol (ATSP1..9) untuk adaptor tiruan yang pencarian otomatisnya (ATSP0) tidak andal. */
+    val PROTOCOL_SWEEP: List<ElmProfile> = (1..9).map { n ->
+        ElmProfile(
+            id = "protocol_$n",
+            name = "Protokol $n paksa (ATSP$n)",
+            description = "Mencoba satu protokol OBD secara langsung.",
+            commands = listOf("ATSP$n"),
+            firstRequestTimeoutMs = 12_000,
+        )
+    }
+
+    /**
+     * Profil dari string init kustom pengguna (seperti "Very Advanced ELM327" di Torque Pro), satu perintah
+     * per baris atau dipisah "\n"/";". Perintah yang tidak lolos SafetyGuard dibuang dan dilaporkan.
+     * @return profil (atau null bila kosong) dan daftar perintah yang ditolak.
+     */
+    fun custom(text: String): Pair<ElmProfile?, List<String>> {
+        val cmds = text.replace("\\n", "\n").split('\n', ';', ',')
+            .map { it.trim().uppercase().replace(" ", "") }
+            .filter { it.isNotEmpty() && it != "0100" && it != "ATZ" }
+        val rejected = cmds.filter { com.santech.autoscanid.safety.SafetyGuard.check(it).kind != com.santech.autoscanid.safety.SafetyGuard.Kind.ALLOWED || !it.startsWith("AT") }
+        val ok = cmds - rejected.toSet()
+        if (ok.isEmpty()) return null to rejected
+        return ElmProfile("custom", "Init kustom", ok.joinToString(" · "), ok, firstRequestTimeoutMs = 20_000) to rejected
     }
 
     /** Perintah dasar sebelum profil: reset, matikan echo/linefeed/spasi/header. */

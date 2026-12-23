@@ -37,7 +37,7 @@ class FakeCanElm(private val vinFrames: List<String>) : Transport {
     val received = mutableListOf<String>()
 
     override val input: InputStream = object : InputStream() {
-        override fun read(): Int = rx.poll() ?: -1
+        override fun read(): Int { while (true) { rx.poll()?.let { return it }; Thread.sleep(1) } } // blokir seperti socket asli
         override fun available(): Int = rx.size
     }
     override val output: OutputStream = object : OutputStream() {
@@ -170,7 +170,8 @@ class MultiBrandSafetyTest {
 
     @Test
     fun profileOrderPerBrand() {
-        assertEquals("toyota_jdm_harrier", Profiles.orderFor(Make.TOYOTA, Market.JDM).first().id)
+        assertEquals("toyota_jdm_torque", Profiles.orderFor(Make.TOYOTA, Market.JDM).first().id)
+        assertTrue(Profiles.orderFor(Make.TOYOTA, Market.STANDARD).any { it.id == "toyota_jdm_torque" })
         assertEquals("obd2_auto", Profiles.orderFor(Make.TOYOTA, Market.STANDARD).first().id)
         assertEquals(listOf("obd2_auto"), Profiles.orderFor(Make.HONDA, Market.STANDARD).map { it.id })
         assertEquals("mitsubishi", Profiles.orderFor(Make.MITSUBISHI, Market.JDM).first().id)

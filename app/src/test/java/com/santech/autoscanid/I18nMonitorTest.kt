@@ -49,7 +49,7 @@ class I18nMonitorTest {
         Regex("""T\("((?:[^"\\]|\\.)*)", """).findAll(src("i18n/Translations.kt")).map { it.groupValues[1] }.toSet()
     }
 
-    private val uiFiles = listOf("ui/Screens.kt", "ui/ServiceScreens.kt", "ui/ScannerViewModel.kt", "ui/MonitorScreens.kt", "monitor/Monitoring.kt")
+    private val uiFiles = listOf("ui/Screens.kt", "ui/ServiceScreens.kt", "ui/ScannerViewModel.kt", "ui/MonitorScreens.kt", "ui/NoScanScreen.kt", "monitor/Monitoring.kt")
 
     // ------------------------------------------------------------------ Bahasa
 
@@ -269,5 +269,18 @@ class I18nMonitorTest {
 
     private fun allReadOnly(cmds: List<String>) = cmds.forEach {
         assertTrue("tidak aman: $it", SafetyGuard.check(it).kind == SafetyGuard.Kind.ALLOWED)
+    }
+
+    @Test
+    fun blinkCodesParseAndMapToObd2() {
+        assertEquals(listOf(25), com.santech.autoscanid.obd.BlinkCodes.parse("2-5"))
+        assertEquals(listOf(25, 31), com.santech.autoscanid.obd.BlinkCodes.parse("25, 31"))
+        assertEquals(listOf(1), com.santech.autoscanid.obd.BlinkCodes.parse("1"))
+        val lean = com.santech.autoscanid.obd.BlinkCodes.find(25)!!
+        assertEquals(listOf("P0171"), lean.pCodes)
+        // Setiap padanan kode P punya penjelasan di kamus DTC aplikasi
+        com.santech.autoscanid.obd.BlinkCodes.ENGINE.flatMap { it.pCodes }.forEach { c ->
+            assertTrue(c, com.santech.autoscanid.obd.Dtc.describe(c, Make.TOYOTA).isNotBlank())
+        }
     }
 }

@@ -54,6 +54,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -116,6 +117,7 @@ private fun titleOf(screen: Screen): String = when (screen) {
     Screen.CLEAR_FAULT -> tr("Clear Fault ECU")
     Screen.MONITOR -> tr("Monitoring Real-Time")
     Screen.SETTINGS -> tr("Pengaturan")
+    Screen.NO_SCAN -> tr("Kode Tanpa Scan")
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -195,6 +197,7 @@ private fun AppContent(vm: ScannerViewModel) {
                     Screen.CLEAR_FAULT -> ClearFaultScreen(vm)
                     Screen.MONITOR -> MonitorScreen(vm)
                     Screen.SETTINGS -> SettingsScreen(vm)
+                    Screen.NO_SCAN -> NoScanScreen(vm)
                 }
             }
         }
@@ -461,6 +464,7 @@ private fun HomeScreen(vm: ScannerViewModel) {
                     style = MaterialTheme.typography.bodySmall, color = Color.Gray,
                 )
             }
+            MenuItem(tr("📖 Kamus Kode & Baca Kode Tanpa Scan (tanpa koneksi ECU)"), true) { vm.screen = Screen.NO_SCAN }
             MenuItem(tr("★ Scan Lengkap & Laporan PDF (Kirim WA)"), ready, highlight = true) { vm.screen = Screen.REPORT }
             MenuItem(tr("📈 Monitoring Real-Time"), ready, highlight = true) { vm.screen = Screen.MONITOR; vm.startMonitor() }
             MenuItem(tr("Health Report (pindai cepat)"), ready) { vm.screen = Screen.HEALTH; vm.runHealthReport() }
@@ -490,11 +494,30 @@ private fun HomeScreen(vm: ScannerViewModel) {
                 Profiles.all.forEach { p ->
                     SelectRow(vm.forcedProfileId == p.id, p.name, p.description) { vm.setForcedProfile(p.id) }
                 }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                    Text(tr("Coba juga setiap protokol satu per satu (ATSP1–9, lebih lama)"), modifier = Modifier.weight(1f))
+                    Switch(checked = vm.tryAllProtocols, onCheckedChange = { vm.changeTryAllProtocols(it) })
+                }
+                OutlinedTextField(
+                    value = vm.customInit,
+                    onValueChange = { vm.changeCustomInit(it.take(300)) },
+                    label = { Text(tr("Init kustom (opsional)")) },
+                    placeholder = { Text("ATIB96\nATIIA13\nATSH8113F1\nATSPA4") },
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    minLines = 3,
+                )
+                Text(
+                    tr("Satu perintah AT per baris, dicoba paling awal saat CONNECT (seperti Torque Pro). Hanya perintah AT yang aman yang dikirim."),
+                    style = MaterialTheme.typography.bodySmall, color = Color.Gray,
+                )
             }
             TextButton(onClick = { showLog = !showLog }) {
                 Text(if (showLog) tr("▲ Sembunyikan catatan komunikasi") else tr("▼ Catatan komunikasi"))
             }
             if (showLog) {
+                OutlinedButton(onClick = {
+                    ShareUtil.shareText(context, "AutoScan ID log", vm.log.joinToString("\n"))
+                }) { Text(tr("Bagikan catatan lengkap")) }
                 vm.log.takeLast(40).forEach { line -> Text(line, fontFamily = FontFamily.Monospace, fontSize = 10.sp) }
             }
         }
@@ -669,6 +692,7 @@ private fun AdapterDialog(vm: ScannerViewModel, onDismiss: () -> Unit) {
     val scanLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
         if (result.values.all { it }) vm.startDiscovery()
     }
+    LaunchedEffect(Unit) { vm.loadPairedDevices() }
     AlertDialog(
         onDismissRequest = { vm.stopDiscovery(); onDismiss() },
         title = { Text(tr("Pilih adaptor ELM327")) },
